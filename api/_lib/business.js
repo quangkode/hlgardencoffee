@@ -490,6 +490,21 @@ function mocNX_(r) {
   return ngay && ngay !== tg.slice(0, 10) ? ngay + ' 23:59:59' : tg;
 }
 
+/** Giá vốn theo lần nhập đã duyệt gần nhất tại thời điểm đang xem/giao dịch.
+ * Nếu chưa có lần nhập nào thì phía gọi sẽ dùng giá vốn trong danh mục. */
+function giaNhapGanNhat_(denLuc) {
+  const map = {};
+  readAll_(SHEETS.NHAPXUAT).forEach(r => {
+    if (String(r.loai).trim() !== 'Nhap' || String(r.trangThaiDuyet).trim() !== 'DaDuyet') return;
+    const ma = String(r.maHang || '').trim();
+    const gia = num_(r.donGia);
+    const moc = mocNX_(r);
+    if (!ma || gia <= 0 || (denLuc && moc >= denLuc)) return;
+    if (!map[ma] || moc > map[ma].moc) map[ma] = { moc, gia };
+  });
+  return map;
+}
+
 /** denLuc (tuỳ chọn, 'yyyy-MM-dd HH:mm:ss'): tính tồn tại ngay TRƯỚC thời điểm đó. */
 export function tonGanNhat_(denLuc) {
   const map = {};
@@ -540,6 +555,7 @@ export function caGoiYHienTai_(nv) {
 
 export function khoPhieuMoi_(nv) {
   const ton = tonGanNhat_();
+  const giaNhap = giaNhapGanNhat_(nowStamp_());
   const nhom = {};
   khoDanhMuc_().forEach(h => {
     const t = ton[h.maHang];
@@ -547,6 +563,7 @@ export function khoPhieuMoi_(nv) {
     h.lanKiemTruoc = t ? t.stamp : '';
     h.choNhap = t ? t.choNhap : 0;
     h.choXuat = t ? t.choXuat : 0;
+    if (giaNhap[h.maHang]) h.giaVon = giaNhap[h.maHang].gia;
     (nhom[h.nhomHang] = nhom[h.nhomHang] || []).push(h);
   });
   return {
@@ -754,6 +771,7 @@ export function khoNhapXuat_(nv, p) {
   const maCa = String(p.maCa || caGoiYHienTai_(nv)).trim().toUpperCase();
 
   const tonNgay = tonGanNhat_(mocNX_({ ngay, thoiGian: stamp }));
+  const giaNhapTruocDo = giaNhapGanNhat_(mocNX_({ ngay, thoiGian: stamp }));
   const rows = [], thieu = [], thieuGia = [];
   items.forEach(it => {
     const ma = String(it.maHang || '').trim();
@@ -773,7 +791,9 @@ export function khoNhapXuat_(nv, p) {
     }
     const giaNhap = num_(it.donGia);
     if (loai === 'Nhap' && laHoaQua_(h.nhomHang) && !(giaNhap > 0)) { thieuGia.push(h.tenHang); return; }
-    const donGia = giaNhap > 0 ? giaNhap : h.giaVon;
+    const donGia = loai === 'Xuat'
+      ? (giaNhapTruocDo[ma] ? giaNhapTruocDo[ma].gia : h.giaVon)
+      : (giaNhap > 0 ? giaNhap : h.giaVon);
     const truocNgay = tonNgay[ma] ? tonNgay[ma].thucTe : 0;   // tồn tại ngày đã chọn
     rows.push({
       id, thoiGian: stamp, ngay, maCa, loai,

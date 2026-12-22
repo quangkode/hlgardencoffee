@@ -804,6 +804,15 @@ ok('tháng 10: dứa dùng 3 − 1 = 2 kg = 60.000đ', thDua.slDung === 2 && thD
 ok('phiếu nhập chưa duyệt không tính tiền nhập', !bc22.baoCaoThang.ds.some(x => x.tenHang === 'Sữa tươi Vinamilk'));
 ok('tổng tiền nhập tháng 10 = 90.000đ', bc22.baoCaoThang.tongTienNhap === 90000, bc22.baoCaoThang.tongTienNhap);
 await must(tkQL, 'ql.duyetNhapXuat', { id: pSua.maPhieu, duyet: true });
+const pXuatSua = await must(tkNV, 'kho.nhapXuat', {
+  loai: 'Xuat', items: [{ maHang: maCua('Sữa tươi Vinamilk'), soLuong: 1 }]
+});
+const dongXuatSua = docSheet('NhapXuatKho').find(x => x.id === pXuatSua.maPhieu);
+ok('xuất sau lần nhập đã duyệt dùng giá nhập mới nhất',
+   Number(dongXuatSua.donGia) === 25000 && Number(dongXuatSua.thanhTien) === 25000, dongXuatSua);
+const phieuMoiSua = await must(tkNV, 'kho.phieuMoi');
+ok('màn nhập kho điền sẵn giá vốn theo lần nhập đã duyệt mới nhất',
+   phieuMoiSua.nhomHang.flatMap(g => g.items).find(x => x.tenHang === 'Sữa tươi Vinamilk')?.giaVon === 25000);
 ok('tháng 9 không dính số tháng 10', !(await must(tkQL, 'ql.kho', { thang: '2026-09' })).baoCaoThang.ds.some(x => x.tenHang === 'Dứa'));
 
 ok('nhân viên không đặt được mức báo', (await api(tkNV, 'ql.luuMucBao', { items: [{ maHang: maCua('Dừa'), muc: 2 }] })).ok === false);
