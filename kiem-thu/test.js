@@ -139,6 +139,14 @@ cc = docSheet('ChamCong').find(x => x.maCa === 'CA2');
 ok('gắn cờ ngoài vùng', cc.ngoaiVung === 'TRUE');
 ok('ghi lại khoảng cách > 5km', Number(cc.khoangCachVao) > 5000, cc.khoangCachVao);
 
+datGio('2026-08-17T05:12:00Z');
+r = await api(tkNV, 'cc.ra', { lat: 10.80, lng: 106.70 });
+ok('ngoài vùng không chấm ra được dù chế độ chặn chung đang tắt',
+   r.ok === false && r.error.includes('Không thể chấm công ra'), r.error);
+ok('bị chặn ngoài vùng vẫn giữ trạng thái đang trong ca',
+   (await must(tkNV, 'cc.trangThai')).dangLam === true);
+ok('thông báo hướng dẫn báo quản lý xử lý', r.error.includes('Báo quản lý xử lý'), r.error);
+
 await must(tkQL, 'ql.luuCaiDat', { caiDat: { chanNgoaiVung: 'TRUE' } });
 datGio('2026-08-17T11:05:00Z');
 await must(tkNV, 'cc.ra', { lat: 10.762622, lng: 106.660172 });

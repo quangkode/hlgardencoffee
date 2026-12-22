@@ -28,6 +28,8 @@ Tài khoản thử: `QL001` (quản lý), `NV001` (nhân viên).
 - [ ] Từ chối quyền GPS → thông báo rõ ràng
 - [ ] Ngoài bán kính + chế độ **cảnh báo** → vẫn chấm được, gắn cờ đỏ
 - [ ] Ngoài bán kính + chế độ **chặn** → không chấm được
+- [ ] Chấm ra ngoài vùng → bị chặn dù chế độ chặn chung đang tắt; báo quản lý xử lý
+- [ ] Không lấy được GPS khi chấm ra và quán đã đặt bán kính → bị chặn, hướng dẫn báo quản lý
 - [ ] Bán kính = 0 → bỏ qua kiểm tra vị trí
 - [ ] Màn hình "đang trong ca" tự cập nhật (~25 giây)
 - [ ] Lịch sử chấm công của tôi hiển thị đúng

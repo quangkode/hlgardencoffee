@@ -85,7 +85,8 @@ export function banGhiDangMo_(maNV, rows) {
   return kq;
 }
 
-function kiemTraViTri_(lat, lng) {
+function kiemTraViTri_(lat, lng, opts) {
+  opts = opts || {};
   const batBuoc = getCfgBool_('batBuocViTri', true);
   const banKinh = getCfgNum_('banKinhChamCong', 0);
   const latQ = getCfg_('latQuan', ''), lngQ = getCfg_('lngQuan', '');
@@ -95,7 +96,10 @@ function kiemTraViTri_(lat, lng) {
                     lng !== undefined && lng !== null && lng !== '';
 
   if (!coToaDoNV) {
-    if (batBuoc && coToaDoQuan && banKinh > 0) {
+    if ((batBuoc || opts.batBuocNeuCoVung) && coToaDoQuan && banKinh > 0) {
+      if (opts.batBuocNeuCoVung) {
+        throw new Error('Không xác định được vị trí GPS nên không thể chấm công ra. Báo quản lý xử lý giúp.');
+      }
       throw new Error('Không lấy được vị trí. Bật GPS / cho phép truy cập vị trí rồi thử lại.');
     }
     return { viTri: '', khoangCach: '', ngoaiVung: false };
@@ -106,7 +110,8 @@ function kiemTraViTri_(lat, lng) {
 
   const d = khoangCach_(num_(lat), num_(lng), num_(latQ), num_(lngQ));
   const ngoai = d > banKinh;
-  if (ngoai && getCfgBool_('chanNgoaiVung', false)) {
+  if (ngoai && (opts.chanNgoaiVung || getCfgBool_('chanNgoaiVung', false))) {
+    if (opts.loiNgoaiVung) throw new Error(opts.loiNgoaiVung + ' Báo quản lý xử lý giúp.');
     throw new Error('Bạn đang cách quán ' + d + 'm (cho phép ' + banKinh + 'm). Đến quán rồi chấm công nhé.');
   }
   return { viTri, khoangCach: d, ngoaiVung: ngoai };
@@ -264,7 +269,12 @@ export function ccRa_(nv, p) {
 
     const phutLam = lamTron_(Math.max(0, lam - (ca ? ca.soPhutNghi : 0)));
     const veSom = ca ? Math.max(0, lechPhut_(ca.phutKetThuc % 1440, phutRa)) : 0;
-    const vt = kiemTraViTri_(p.lat, p.lng);
+    const vt = kiemTraViTri_(p.lat, p.lng, {
+      batBuocNeuCoVung: true,
+      chanNgoaiVung: true,
+      loiNgoaiVung: 'Bạn đang cách quán ' + khoangCach_(num_(p.lat), num_(p.lng),
+        num_(getCfg_('latQuan', 0)), num_(getCfg_('lngQuan', 0))) + 'm, ngoài bán kính cho phép. Không thể chấm công ra.'
+    });
 
     patchRow_(SHEETS.CHAMCONG, mo._row, {
       gioRa,
