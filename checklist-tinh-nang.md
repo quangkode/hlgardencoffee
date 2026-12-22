@@ -95,6 +95,7 @@ Tài khoản thử: `QL001` (quản lý), `NV001` (nhân viên).
 - [ ] **Phiếu kiểm**: duyệt / từ chối, hao hụt quy ra tiền
 - [ ] **Kiểm đếm**: duyệt
 - [ ] **Nhập/Xuất**: duyệt → tồn kho cập nhật đúng
+- [ ] **Nhập/Xuất**: huỷ phiếu gốc đang chờ duyệt hoặc đã duyệt → không tính vào tồn kho / tổng nhập xuất, vẫn ghi nhật ký
 - [ ] **Danh mục**: thêm/sửa mặt hàng (đơn vị, nhóm, định mức, giá vốn, giá bán, trạng thái)
 - [ ] Xoá mặt hàng; khôi phục món còn thiếu
 - [ ] Nhập kho từ Excel: đúng khuôn sheet "10-8", tự tạo món mới, bỏ qua ngày đã nhập

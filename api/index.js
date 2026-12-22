@@ -91,6 +91,7 @@ const THAO_TAC = {
   'ql.duyetKiemKho': { ql: true, sheets: [KHO], fn: (nv, p) => B.qlDuyetKiemKho_(nv, p) },
   'ql.duyetDem':      { ql: true, sheets: [DEM], fn: (nv, p) => B.qlDuyetDem_(nv, p) },
   'ql.duyetNhapXuat': { ql: true, sheets: [KHO, NX], fn: (nv, p) => B.qlDuyetNhapXuat_(nv, p) },
+  'ql.huyNhapXuat':   { ql: true, sheets: [NX], fn: (nv, p) => B.qlHuyNhapXuat_(nv, p) },
   'ql.dsPhieuChoDuyet': { ql: true, sheets: [KHO], fn: () => B.qlDsPhieuChoDuyet_() },
   'ql.luuHang':  { ql: true, sheets: [HANG],      fn: (nv, p) => B.qlLuuHang_(nv, p) },
   'ql.luuMucBao': { ql: true, sheets: [HANG],     fn: (nv, p) => B.qlLuuMucBao_(nv, p) },

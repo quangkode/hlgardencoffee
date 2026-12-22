@@ -812,6 +812,35 @@ bc22 = await must(tkQL, 'ql.kho', {});
 ok('đặt mức cho dừa -> không còn trong danh sách chưa có mức', !bc22.baoCaoTon.chuaCoMuc.some(x => x.tenHang === 'Dừa'));
 ok('dừa còn 0 -> báo hết với mức 2', cb('Dừa')?.trangThai === 'Het' && cb('Dừa').mucBao === 2, cb('Dừa'));
 
+/* ============ 23. Huỷ phiếu nhập/xuất gốc ============ */
+nhom('23. Huỷ phiếu nhập/xuất gốc, không tạo giao dịch bù');
+const ton23 = (await hangH005()).tonTruoc;
+const kho23Truoc = await must(tkQL, 'ql.kho', { tuNgay: '2026-10-01', denNgay: '2026-10-31', thang: '2026-10' });
+const nhap23Truoc = kho23Truoc.thongKe.find(x => x.maHang === 'H005')?.tongNhap || 0;
+
+const pHuyChoDuyet23 = await must(tkNV, 'kho.nhapXuat', {
+  loai: 'Nhap', items: [{ maHang: 'H005', soLuong: 2 }]
+});
+await must(tkQL, 'ql.huyNhapXuat', { id: pHuyChoDuyet23.maPhieu });
+ok('huỷ phiếu chờ duyệt ghi trạng thái DaHuy',
+   docSheet('NhapXuatKho').find(x => x.id === pHuyChoDuyet23.maPhieu)?.trangThaiDuyet === 'DaHuy');
+ok('huỷ phiếu chờ duyệt không làm đổi tồn', (await hangH005()).tonTruoc === ton23);
+
+const pHuyDaDuyet23 = await must(tkNV, 'kho.nhapXuat', {
+  loai: 'Nhap', items: [{ maHang: 'H005', soLuong: 2 }]
+});
+await must(tkQL, 'ql.duyetNhapXuat', { id: pHuyDaDuyet23.maPhieu, duyet: true });
+ok('phiếu đã duyệt làm tồn tăng đúng 2 trước khi huỷ', (await hangH005()).tonTruoc === ton23 + 2);
+await must(tkQL, 'ql.huyNhapXuat', { id: pHuyDaDuyet23.maPhieu });
+ok('huỷ phiếu đã duyệt đưa tồn về đúng số ban đầu', (await hangH005()).tonTruoc === ton23);
+const kho23Sau = await must(tkQL, 'ql.kho', { tuNgay: '2026-10-01', denNgay: '2026-10-31', thang: '2026-10' });
+ok('phiếu đã huỷ không còn cộng vào tổng nhập',
+   (kho23Sau.thongKe.find(x => x.maHang === 'H005')?.tongNhap || 0) === nhap23Truoc);
+ok('huỷ phiếu được ghi vào nhật ký',
+   docSheet('NhatKy').some(x => x.hanhDong === 'HuyNhapXuat' && String(x.chiTiet).includes(pHuyDaDuyet23.maPhieu)));
+ok('nhân viên không được gọi API huỷ phiếu',
+   (await api(tkNV, 'ql.huyNhapXuat', { id: pHuyDaDuyet23.maPhieu })).ok === false);
+
 console.log('\n───────────────');
 console.log(dat + ' đạt / ' + hong + ' lỗi');
 process.exit(hong ? 1 : 0);

@@ -1234,7 +1234,7 @@ function moFormNhap(d, loai){
               '<div><div class="nm">' + h(it.tenHang) + '</div><div class="un">' + h(it.donVi) + (xuat ? ' · còn ' + conXuat(it) : '') + '</div>' +
                 (!xuat ? '<input class="inp nk-gia mt" inputmode="numeric" placeholder="' + phGia + '" value="' + h(valGia) + '" onfocus="this.select()" style="text-align:left;font-size:13px">' : '') +
               '</div>' +
-              '<input class="inp nk-sl" inputmode="decimal" placeholder="0" value="' + h(cu.sl || '') + '"></div>';
+              '<input class="inp nk-sl" inputmode="decimal" placeholder="VD: 8,5" value="' + h(cu.sl || '') + '"></div>';
           }).join('');
         $('#nkB1').style.display = 'none';
         $('#nkB2').style.display = '';
@@ -1306,6 +1306,7 @@ function theNhapXuat(p, choQL){
   var nhap = p.loai === 'Nhap';
   var badge = p.trangThaiDuyet === 'ChoDuyet' ? '<span class="chip warn">Chờ duyệt</span>'
     : p.trangThaiDuyet === 'TuChoi' ? '<span class="chip err">Từ chối</span>'
+    : p.trangThaiDuyet === 'DaHuy' ? '<span class="chip grey">Đã huỷ</span>'
     : '<span class="chip ok">Đã duyệt</span>';
   return '<div class="card tight">' +
     '<div class="spread"><div><b>' + (nhap ? '&#128229; Nhập kho' : '&#128228; Xuất kho') + '</b> · ' +
@@ -1326,6 +1327,8 @@ function theNhapXuat(p, choQL){
     (choQL && p.trangThaiDuyet === 'ChoDuyet' ? '<div class="pc-actions mt">' +
       '<button class="btn ok grow sm" onclick="duyetNhapXuat(\'' + p.id + '\',true)">&#10003; Duyệt</button>' +
       '<button class="btn err sm" onclick="duyetNhapXuat(\'' + p.id + '\',false)">&#10007; Từ chối</button></div>' : '') +
+    (choQL && (p.trangThaiDuyet === 'ChoDuyet' || p.trangThaiDuyet === 'DaDuyet')
+      ? '<button class="btn ghost block mt" onclick="huyNhapXuat(\'' + p.id + '\')">Huỷ phiếu gốc</button>' : '') +
   '</div>';
 }
 
@@ -1334,6 +1337,15 @@ function duyetNhapXuat(id, duyet){
           { ok: duyet ? 'Duyệt' : 'Từ chối', nguyHiem: !duyet }).then(function(y){
     if (!y) return;
     api('ql.duyetNhapXuat', { id: id, duyet: duyet }).then(function(r){ toast(r.thongBao, 'ok'); lamMoi(); })
+      .catch(function(e){ toast(e.message, 'err', 8000); });
+  });
+}
+
+function huyNhapXuat(id){
+  xacNhan('Huỷ phiếu nhập/xuất gốc này? Phiếu sẽ bị loại khỏi tồn kho và tổng nhập/xuất. Không tạo phiếu bù.',
+          { title:'Huỷ phiếu', ok:'Huỷ phiếu', nguyHiem:true }).then(function(y){
+    if (!y) return;
+    api('ql.huyNhapXuat', { id: id }).then(function(r){ toast(r.thongBao, 'ok', 6000); lamMoi(); })
       .catch(function(e){ toast(e.message, 'err', 8000); });
   });
 }
@@ -2182,6 +2194,7 @@ function tabKhoQL(n){
         '</div>' +
         '<input class="inp mt" id="pkQ" placeholder="Tìm mặt hàng…" value="' + h(L.q) + '">' +
       '</div>' +
+      '<div class="xs muted mb">' + d.phieu.length + ' phiếu kiểm · ' + h(ngayVN(d.tu)) + ' – ' + h(ngayVN(d.den)) + '</div>' +
       '<div class="xs muted mb" id="pkDem"></div>' +
       '<div id="pkList"></div>';
 
@@ -2195,13 +2208,15 @@ function tabKhoQL(n){
 
   } else if (n === 5){
     var dsDem = d.phieuDem || [];
-    b.innerHTML = dsDem.length ? dsDem.map(function(p){ return theDemKho(p, true); }).join('')
-      : trong('&#128203;', 'Chưa có bản kiểm kho nào của nhân viên trong khoảng này.');
+    b.innerHTML = '<div class="xs muted mb">' + dsDem.length + ' phiếu kiểm đếm · ' + h(ngayVN(d.tu)) + ' – ' + h(ngayVN(d.den)) + '</div>' +
+      (dsDem.length ? dsDem.map(function(p){ return theDemKho(p, true); }).join('')
+      : trong('&#128203;', 'Chưa có bản kiểm kho nào trong khoảng này.'));
 
   } else if (n === 4){
     var ds = d.phieuNX || [];
-    b.innerHTML = ds.length ? ds.map(function(p){ return theNhapXuat(p, true); }).join('')
-      : trong('&#128230;', 'Chưa có phiếu nhập/xuất nào trong khoảng này.');
+    b.innerHTML = '<div class="xs muted mb">' + ds.length + ' phiếu nhập/xuất · ' + h(ngayVN(d.tu)) + ' – ' + h(ngayVN(d.den)) + '</div>' +
+      (ds.length ? ds.map(function(p){ return theNhapXuat(p, true); }).join('')
+      : trong('&#128230;', 'Chưa có phiếu nhập/xuất nào trong khoảng này.'));
 
   } else {
     b.innerHTML =

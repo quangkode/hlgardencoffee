@@ -758,7 +758,9 @@ export function khoNhapXuat_(nv, p) {
   items.forEach(it => {
     const ma = String(it.maHang || '').trim();
     const h = dm[ma];
-    const sl = Math.abs(num_(it.soLuong));
+    // Số lượng có thể nhập theo cách viết Việt Nam (ví dụ 8,5 kg).
+    // Giữ tối đa 3 chữ số thập phân để tồn kho và báo cáo không bị sai số lẻ.
+    const sl = lam3_(Math.abs(num_(it.soLuong)));
     if (!h || !sl) return;
     const t = ton[ma] || { thucTe: 0, choXuat: 0 };
     if (loai === 'Xuat') {
@@ -839,6 +841,26 @@ export function qlDuyetNhapXuat_(nv, p) {
     }));
     ghiNhatKy_(nv, 'DuyetNhapXuat', id);
     return { thongBao: 'Đã duyệt phiếu ' + (laXuat(rows[0]) ? 'xuất' : 'nhập') + ' kho, tồn đã được cập nhật.' };
+  });
+}
+
+/** Huỷ phiếu nhập/xuất gốc, không tạo phiếu đối ứng. Phiếu bị huỷ được giữ
+ * trong lịch sử nhưng không còn được tính vào tồn kho hay báo cáo nhập/xuất. */
+export function qlHuyNhapXuat_(nv, p) {
+  const id = String(p.id || '').trim();
+  if (!id) throw new Error('Thiếu mã phiếu nhập/xuất.');
+  const rows = readAll_(SHEETS.NHAPXUAT).filter(r => String(r.id) === id);
+  if (!rows.length) throw new Error('Không tìm thấy phiếu ' + id + '.');
+
+  return withLock_(() => {
+    const trangThai = rows.map(r => String(r.trangThaiDuyet || '').trim());
+    if (trangThai.some(tt => tt !== 'ChoDuyet' && tt !== 'DaDuyet')) {
+      throw new Error('Chỉ huỷ được phiếu đang chờ duyệt hoặc đã duyệt.');
+    }
+    rows.forEach(r => patchRow_(SHEETS.NHAPXUAT, r._row, { trangThaiDuyet: 'DaHuy' }));
+    ghiNhatKy_(nv, 'HuyNhapXuat', id + ' — ' + rows.length + ' mặt hàng; trạng thái trước khi huỷ: ' +
+      (trangThai[0] === 'DaDuyet' ? 'DaDuyet' : 'ChoDuyet'));
+    return { thongBao: 'Đã huỷ phiếu. Phiếu không còn tính vào tồn kho hoặc tổng nhập/xuất; lịch sử vẫn được giữ.' };
   });
 }
 
@@ -2021,13 +2043,13 @@ export function qlKho_(nv, p) {
     tu, den,
     baoCaoTon,
     baoCaoThang,
-    phieu: gomPhieuKho_(rows).slice(0, 300),
+    phieu: gomPhieuKho_(rows),
     thongKe,
     nhomChart,
     phieuChoDuyet,
-    phieuNX: gomPhieuNX_(nxTrongKy).slice(0, 60),
+    phieuNX: gomPhieuNX_(nxTrongKy),
     phieuNXChoDuyet: gomPhieuNX_(tatCaNX.filter(r => String(r.trangThaiDuyet).trim() === 'ChoDuyet')),
-    phieuDem: gomPhieuDem_(readAll_(SHEETS.DEMKHO).filter(r => trongKhoang_(r.ngay, tu, den))).slice(0, 300),
+    phieuDem: gomPhieuDem_(readAll_(SHEETS.DEMKHO).filter(r => trongKhoang_(r.ngay, tu, den))),
     phieuDemChoDuyet: gomPhieuDem_(readAll_(SHEETS.DEMKHO).filter(r => String(r.trangThaiDuyet).trim() === 'ChoDuyet')),
     soMHKiem,
     soMHDuoiDM,

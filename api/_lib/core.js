@@ -103,7 +103,20 @@ export function tstr_(v) {
 }
 export function num_(v) {
   if (typeof v === 'number') return v;
-  const s = String(v == null ? '' : v).replace(/[^\d.\-]/g, '');
+  let s = String(v == null ? '' : v).trim().replace(/[^\d,.\-]/g, '');
+  const dauCham = s.lastIndexOf('.');
+  const dauPhay = s.lastIndexOf(',');
+  if (dauPhay >= 0 && dauCham >= 0) {
+    // Dùng dấu phân cách xuất hiện cuối cùng làm dấu thập phân:
+    // 1.234,5 (kiểu Việt Nam) và 1,234.5 đều được đọc đúng.
+    const thapPhan = dauPhay > dauCham ? ',' : '.';
+    const hangNghin = thapPhan === ',' ? '.' : ',';
+    s = s.split(hangNghin).join('');
+    if (thapPhan === ',') s = s.replace(',', '.');
+  } else if (dauPhay >= 0) {
+    // Dấu phẩy đơn là dấu thập phân: 8,5 -> 8.5.
+    s = s.replace(',', '.');
+  }
   const n = parseFloat(s);
   return isNaN(n) ? 0 : n;
 }
